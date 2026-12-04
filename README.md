@@ -1,8 +1,10 @@
-# Genealogia akademicka ekonomistów polskich
+# Genealogia akademicka w polskich naukach ekonomicznych
 
-Rejestr doktoratów polskich ekonomistów i relacji promotorskich (ok. 9,7 tys. osób, od XVIII w. do 2026 r.), z przeglądarką drzew genealogicznych, grafem relacji i indeksem uprawnień uczelni do nadawania stopnia doktora.
+(do grudnia 2026: „Genealogia akademicka ekonomistów polskich”, adres rkotkowski.github.io/genealogia-ekonomistow/ – tam teraz przekierowanie na /ekongen/)
 
-Strona: https://rkotkowski.github.io/genealogia-ekonomistow/
+Rejestr doktoratów w polskich naukach ekonomicznych – ekonomia, finanse, zarządzanie – i relacji promotorskich (ok. 17,6 tys. osób, od XVIII w. do 2026 r.), z przeglądarką drzew genealogicznych, grafem relacji i indeksem uprawnień uczelni do nadawania stopnia doktora.
+
+Strona: https://rkotkowski.github.io/ekongen/
 
 ## Zawartość
 
