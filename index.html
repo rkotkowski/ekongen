@@ -276,6 +276,9 @@ function personView(i){
       ${RV[i]&&RV[i].length?`<span>recenzenci: ${RV[i].map(link).join(", ")}</span>`:""}
       ${D.w[i]?`<a href="${esc(D.w[i])}" target="_blank" rel="noopener">Wikipedia ↗</a>`:""}
       ${D.o&&D.o[i]?`<a href="https://orcid.org/${esc(D.o[i])}" target="_blank" rel="noopener" title="ORCID ${esc(D.o[i])}">ORCID ↗</a>`:""}
+      ${D.ir&&D.ir[i]?`<a href="https://www.idref.fr/${esc(D.ir[i])}" target="_blank" rel="noopener" title="IdRef ${esc(D.ir[i])}">IdRef ↗</a>`:""}
+      ${D.ln&&D.ln[i]?(D.ln[i].startsWith("archiwum-")?`<a href="https://archiwum.nauka-polska.pl/#/profile/scientist?id=${esc(D.ln[i].slice(9))}" target="_blank" rel="noopener" title="Nauka Polska – archiwum (OPI PIB)">Nauka Polska ↗</a>`:`<a href="https://ludzie.nauka.gov.pl/ln/profiles/${esc(D.ln[i])}" target="_blank" rel="noopener">Ludzie Nauki ↗</a>`):""}
+      ${D.mg&&D.mg[i]?`<a href="https://www.mathgenealogy.org/id.php?id=${esc(D.mg[i])}" target="_blank" rel="noopener">Math Genealogy ↗</a>`:""}
       ${D.l[i]?`<a href="${esc(D.l[i])}" target="_blank" rel="noopener">źródło ↗</a>`:""}
     </div>
     <div class="meta">${reach?`<span class="chip old">linia sięga ${earliest[i]} r.</span>`:""}

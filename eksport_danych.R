@@ -31,7 +31,10 @@ out <- list(
   hy = yr(d$habilitacja_rok),
   rv = gsub("^\\|+|\\|+$", "", gsub("\\|+", "|", paste(nz(slug(d$recenzent1_id)), nz(slug(d$recenzent2_id)), nz(slug(d$recenzent3_id)), sep = "|"))),
   pr = suppressWarnings(as.integer(substr(d$profesor_rok, 1, 4))),
-  o = ifelse(!is.na(d$ORCID) & grepl("^[0-9]{4}-[0-9]{4}-[0-9]{4}-[0-9]{3}[0-9X]$", d$ORCID), d$ORCID, "")
+  o = ifelse(!is.na(d$ORCID) & grepl("^[0-9]{4}-[0-9]{4}-[0-9]{4}-[0-9]{3}[0-9X]$", d$ORCID), d$ORCID, ""),
+  ir = ifelse(!is.na(d$idref) & grepl("^[0-9]{8}[0-9X]$", d$idref), d$idref, ""),  # IdRef (Becoming Economists / SUDOC), 2026-12-17
+  ln = ifelse(!is.na(d$ludzie_nauki_id) & grepl("^[A-Za-z0-9]{11}$|^archiwum-[0-9]+$", d$ludzie_nauki_id), d$ludzie_nauki_id, ""),  # Ludzie Nauki / archiwum Nauki Polskiej
+  mg = ifelse(!is.na(d$mathgenealogy_ID) & grepl("[0-9]+$", d$mathgenealogy_ID), sub("^.*?([0-9]+)$", "\\1", d$mathgenealogy_ID), "")  # Mathematics Genealogy Project
 )
 write_json(out, "data.json", auto_unbox = TRUE, na = "null")
 cat("osób:", length(out$id), " plik:", round(file.size("data.json")/1e6, 2), "MB\n")
