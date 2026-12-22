@@ -36,5 +36,8 @@ out <- list(
   ln = ifelse(!is.na(d$ludzie_nauki_id) & grepl("^[A-Za-z0-9]{11}$|^archiwum-[0-9]+$", d$ludzie_nauki_id), d$ludzie_nauki_id, ""),  # Ludzie Nauki / archiwum Nauki Polskiej
   mg = ifelse(!is.na(d$mathgenealogy_ID) & grepl("[0-9]+$", d$mathgenealogy_ID), sub("^.*?([0-9]+)$", "\\1", d$mathgenealogy_ID), "")  # Mathematics Genealogy Project
 )
+# imię i nazwisko w języku oryginalnym (alfabet niełaciński), kol. AS – rzadko wypełniona, więc słownik {indeks: zapis}; 2026-12-20
+og <- d[["imię_i_nazwisko_w_języku_oryginalnym"]]
+if (!is.null(og)) { k <- which(!is.na(og) & og != ""); out$or <- setNames(as.list(og[k]), as.character(k - 1L)) }
 write_json(out, "data.json", auto_unbox = TRUE, na = "null")
 cat("osób:", length(out$id), " plik:", round(file.size("data.json")/1e6, 2), "MB\n")

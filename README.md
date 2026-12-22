@@ -4,13 +4,15 @@
 
 Rejestr doktoratów w polskich naukach ekonomicznych – ekonomia, finanse, zarządzanie – i relacji promotorskich (ok. 17,6 tys. osób, od XVIII w. do 2026 r.), z przeglądarką drzew genealogicznych, grafem relacji i indeksem uprawnień uczelni do nadawania stopnia doktora.
 
-Strona: https://rkotkowski.github.io/ekongen/
+Strona: https://rkotkowski.github.io/ekongen/ · wersja angielska: https://rkotkowski.github.io/ekongen/?lang=en (skrót: `/ekongen/en/`)
 
 ## Zawartość
 
 | plik | co to jest |
 |---|---|
 | `index.html` | cała strona (HTML + JS, bez serwera i bez kroków budowania) |
+| `uczelnie_en.json` | angielskie nazwy uczelni (klucz = nazwa z rejestru; brak wpisu = na stronie angielskiej zostaje nazwa oryginalna) |
+| `en/index.html` | przekierowanie na wersję angielską |
 | `data.json` | eksport rejestru: osoby, rok i uczelnia doktoratu, tytuł rozprawy, promotorzy |
 | `uprawnienia.json` | uprawnienia jednostek do nadawania doktoratów (Monitor Polski 1952–2010, RAD-on od 2019) |
 | `eksport_danych.R`, `eksport_uprawnienia.R` | skrypty, które tworzą pliki JSON z rejestru `.xlsx` (rejestr nie jest częścią repozytorium) |
@@ -28,6 +30,12 @@ git add data.json uprawnienia.json && git commit -m "Rejestr RRRRMMDD" && git pu
 ```
 
 Podgląd lokalny: `python3 -m http.server` w tym katalogu, potem http://localhost:8000.
+
+## Wersja angielska i pokrewieństwo
+
+Obie wersje językowe są w `index.html`: każdy tekst to `_("po polsku","in English")`, więc przy zmianie trzeba poprawić oba. Osobne funkcje mają tylko „Jak cytować” (`citeView`/`citeEN`) i „Dane osobowe” (`rodoView`/`rodoEN`).
+
+Zakładka „Pokrewieństwo” (`#pokrewienstwo-ID1~ID2`, z promotorami pomocniczymi i drugimi: `…~2`) szuka najbliższego wspólnego przodka dwóch osób. Stopień = liczba ogniw promotor–doktorant przez wspólnego przodka.
 
 ## Poprawki i uzupełnienia
 
