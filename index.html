@@ -246,15 +246,22 @@ const uTr=s=>UE[s]||s;                       // nazwa uczelni w języku strony
 const uName=k=>uTr(D.uczelnie[k]||"");
 const uniName=i=>uName(D.u[i]);
 const uniOr=i=>uniName(i)||_("uczelnia nieustalona","institution not established");
-const desc=new Int32Array(N).fill(-1);
-(function(){ const state=new Uint8Array(N);
+function countDesc(kids){ const desc=new Int32Array(N).fill(-1), state=new Uint8Array(N);
   for(let r=0;r<N;r++){ if(state[r]) continue; const st=[[r,0]]; state[r]=1;
     while(st.length){ const top=st[st.length-1], v=top[0], k=kids[v];
       if(top[1]<k.length){ const c=k[top[1]++]; if(!state[c]){state[c]=1; st.push([c,0]);} }
-      else { let s=0; for(const c of k) if(desc[c]>=0) s+=1+desc[c]; desc[v]=s; state[v]=2; st.pop(); } } } })();
+      else { let s=0; for(const c of k) if(desc[c]>=0) s+=1+desc[c]; desc[v]=s; state[v]=2; st.pop(); } } }
+  return desc; }
+const desc=countDesc(kids);
 function chain(i){ const out=[i], seen=new Set([i]); let p=P[i]; while(p>=0&&!seen.has(p)){ out.push(p); seen.add(p); p=P[p]; } return out; }
 const earliest=new Int32Array(N), root=new Int32Array(N);
 for(let i=0;i<N;i++){ const c=chain(i); let m=9999; for(const j of c) if(D.y[j]&&D.y[j]<m) m=D.y[j]; earliest[i]=m; root[i]=c[c.length-1]; }
+// Relacja z promotorem głównym oznaczona jako „ritu” (kol. promotor_rodzaj): najprawdopodobniej tylko uroczystość promocji.
+// Jest w grafach, liniach i pokrewieństwie (ze znacznikiem), ale nie liczy się w statystykach: na stronie głównej i na stronach uczelni (…S).
+const ritu=i=>!!(D.pf&&D.pf[i]==="ritu");
+const PS=P.map((p,i)=>ritu(i)?-1:p), descS=countDesc(kids.map(k=>k.filter(c=>!ritu(c))));
+const earliestS=new Int32Array(N), rootS=new Int32Array(N);
+for(let i=0;i<N;i++){ let j=i, m=9999; const seen=new Set(); for(;;){ seen.add(j); if(D.y[j]&&D.y[j]<m) m=D.y[j]; if(PS[j]<0||seen.has(PS[j])) break; j=PS[j]; } earliestS[i]=m; rootS[i]=j; }
 
 const withP=P.filter(p=>p>=0).length;
 let oldest=0; for(let i=0;i<N;i++) if(D.y[i]&&(!D.y[oldest]||D.y[i]<D.y[oldest])) oldest=i;
@@ -287,10 +294,13 @@ document.addEventListener("click",e=>{ const own=e.target.closest(".search"); do
 attachSearch($("#q"),$("#res"),i=>{ $("#q").value=""; location.hash=D.id[i]; });
 const link=i=>`<a href="#${D.id[i]}">${esc(D.n[i])}</a>`;
 
+const RITU=_("Najprawdopodobniej tylko promotor uroczystości promocji (ritu), a nie opiekun pracy (laboris): doktorat bez rozprawy, po egzaminach (rygorozach).","Most probably only the promoter at the degree ceremony (ritu), not the supervisor of the work (laboris): a doctorate without a dissertation, awarded after examinations (rigorosa).");
+const rituTag=i=>ritu(i)?` <span class="chip old" title="${RITU}">ritu</span>`:"";
+
 // ---------- drzewo potomków ----------
 function nodeHTML(i){ const k=kids[i].length;
   return `<li><div class="node"><button class="tog" data-i="${i}" ${k?"":"disabled"} aria-expanded="false" aria-label="${_("Rozwiń","Expand")}">+</button>
-  <span class="yr">${D.y[i]??"—"}</span><span class="nm">${link(i)}<small>${esc(short(i))}</small></span>
+  <span class="yr">${D.y[i]??"—"}</span><span class="nm">${link(i)}<small>${esc(short(i))}</small>${rituTag(i)}</span>
   <span class="cnt">${desc[i]?desc[i]+_(" pot."," desc."):""}</span></div></li>`; }
 function treeHTML(list){ return `<ul class="tree">${list.map(nodeHTML).join("")}</ul>`; }
 document.addEventListener("click",e=>{ const b=e.target.closest(".tog"); if(!b) return;
@@ -299,9 +309,9 @@ document.addEventListener("click",e=>{ const b=e.target.closest(".tog"); if(!b) 
   else { li.insertAdjacentHTML("beforeend",treeHTML(kids[+b.dataset.i]).replace('class="tree"',"")); b.textContent="−"; b.setAttribute("aria-expanded","true"); } });
 
 // ---------- widok: osoba ----------
-function lineLi(j,cls="",extra=""){ // jeden szczebel linii promotorskiej
+function lineLi(j,cls="",extra="",up=true){ // jeden szczebel linii promotorskiej; up = promotor jest szczebel wyżej
   return `<li class="${cls} ${D.y[j]&&D.y[j]<1900?"pre1900":""}"><span class="yr">${D.y[j]??_("rok nieznany","year unknown")}</span>
-      <span class="who">${cls==="self"&&!extra?esc(D.n[j]):link(j)}</span><span class="where">${esc(uTr(D.h[j])||uniOr(j))}${extra?` · ${extra}`:""}</span></li>`; }
+      <span class="who">${cls==="self"&&!extra?esc(D.n[j]):link(j)}</span><span class="where">${esc(uTr(D.h[j])||uniOr(j))}${extra?` · ${extra}`:""}</span>${up&&!extra&&ritu(j)?`<span class="where">${_("promotor powyżej: prawdopodobnie","supervisor above: probably")}${rituTag(j)}</span>`:""}</li>`; }
 function personView(i){
   const c=chain(i).reverse(), top=c[0];
   const lineItems=(P[top]<0?`<li class="gap"><span class="yr">?</span><span class="muted">${_("promotor nieustalony w rejestrze","supervisor not established in the register")}</span></li>`:"")+
@@ -336,9 +346,9 @@ function personView(i){
   </div>
   <div class="grid2">
     <section class="panel"><h2>${_("Linia promotorska","Line of supervisors")}</h2><ol class="line">${lineItems}</ol>
-      <p class="note">${_("Od najstarszego znanego przodka do tej osoby, zawsze przez promotora głównego.","From the oldest known ancestor to this person, always through the main supervisor.")}</p></section>
+      <p class="note">${_("Od najstarszego znanego przodka do tej osoby, zawsze przez promotora głównego.","From the oldest known ancestor to this person, always through the main supervisor.")}${c.some(ritu)?` <b>ritu</b>: ${RITU}`:""}</p></section>
     <section class="panel"><h2>${_("Wypromowani doktorzy","Doctoral students")}</h2>
-      ${kids[i].length?treeHTML(kids[i])+`<p class="note">${_("Przycisk + rozwija kolejne pokolenie. „pot.” = wszyscy potomkowie w rejestrze.","The + button opens the next generation. “desc.” = all descendants in the register.")}</p>`:`<p class="muted">${_("Brak wypromowanych doktorów w rejestrze.","No doctoral students in the register.")}</p>`}
+      ${kids[i].length?treeHTML(kids[i])+`<p class="note">${_("Przycisk + rozwija kolejne pokolenie. „pot.” = wszyscy potomkowie w rejestrze.","The + button opens the next generation. “desc.” = all descendants in the register.")}${kids[i].some(ritu)?` <b>ritu</b>: ${RITU}`:""}</p>`:`<p class="muted">${_("Brak wypromowanych doktorów w rejestrze.","No doctoral students in the register.")}</p>`}
       ${second.length?`<h3 style="margin-top:8px">${_("Jako promotor pomocniczy lub drugi","As auxiliary or second supervisor")} (${second.length})</h3>${treeHTML(second)}`:""}
       ${reviewed[i].length?`<h3 style="margin-top:8px">${_("Recenzje rozpraw doktorskich","Doctoral dissertations reviewed")} (${reviewed[i].length})</h3><ul class="tree">${reviewed[i].slice().sort(byYear).map(j=>`<li><div class="node"><span class="tog" aria-hidden="true"></span><span class="yr">${D.y[j]??"—"}</span><span class="nm">${link(j)}<small>${esc(short(j))}</small></span><span class="cnt"></span></div></li>`).join("")}</ul>`:""}
     </section>
@@ -347,17 +357,17 @@ function personView(i){
 
 // ---------- widok: start ----------
 function homeView(){
-  const roots=[]; for(let i=0;i<N;i++) if(P[i]<0&&desc[i]>0) roots.push(i);
-  roots.sort((a,b)=>desc[b]-desc[a]); const top=roots.slice(0,15), maxD=desc[top[0]];
+  const roots=[]; for(let i=0;i<N;i++) if(PS[i]<0&&descS[i]>0) roots.push(i);
+  roots.sort((a,b)=>descS[b]-descS[a]); const top=roots.slice(0,15), maxD=descS[top[0]];
   const st=D.uczelnie.map(()=>({n:0,p:0,o:0}));
-  for(let i=0;i<N;i++){ const s=st[D.u[i]]; s.n++; if(P[i]>=0) s.p++; if(earliest[i]<1900) s.o++; }
+  for(let i=0;i<N;i++){ const s=st[D.u[i]]; s.n++; if(PS[i]>=0) s.p++; if(earliestS[i]<1900) s.o++; }
   const ul=D.uczelnie.map((u,k)=>({u,k,...st[k]})).filter(x=>x.u&&x.n>=20).sort((a,b)=>b.n-a.n), maxN=ul[0].n;
   return `<div class="grid2">
   <section class="panel"><div><div class="eyebrow">${_("Protoplaści","Founders")}</div><h2>${_("Korzenie z największą liczbą potomków","Roots with the most descendants")}</h2></div>
     <div class="tbl"><table class="rank"><thead><tr><th>#</th><th>${_("Osoba","Person")}</th><th class="num">${_("Rok","Year")}</th><th class="num">${_("Potomkowie","Descendants")}</th></tr></thead><tbody>
-    ${top.map((i,k)=>`<tr><td>${k+1}</td><td>${link(i)}<div class="bar" style="width:${(100*desc[i]/maxD).toFixed(1)}%"></div></td><td class="num">${D.y[i]??"—"}</td><td class="num">${fmt(desc[i])}</td></tr>`).join("")}
+    ${top.map((i,k)=>`<tr><td>${k+1}</td><td>${link(i)}<div class="bar" style="width:${(100*descS[i]/maxD).toFixed(1)}%"></div></td><td class="num">${D.y[i]??"—"}</td><td class="num">${fmt(descS[i])}</td></tr>`).join("")}
     </tbody></table></div>
-    <p class="note">${_("Korzeń = osoba, której promotor nie jest ustalony w rejestrze. Potomkowie liczeni po promotorze głównym.","Root = a person whose supervisor is not established in the register. Descendants are counted through the main supervisor.")}</p></section>
+    <p class="note">${_("Korzeń = osoba, której promotor nie jest ustalony w rejestrze. Potomkowie liczeni po promotorze głównym. Statystyki pomijają promotorów, którzy najprawdopodobniej byli tylko promotorami uroczystości (ritu); są oni w grafach i liniach promotorskich.","Root = a person whose supervisor is not established in the register. Descendants are counted through the main supervisor. The statistics leave out supervisors who were most probably only promoters at the degree ceremony (ritu); they appear in the graphs and lines of supervisors.")}</p></section>
   <section class="panel"><div><div class="eyebrow">${_("Uczelnie","Institutions")}</div><h2>${_("Doktoraty w rejestrze","Doctorates in the register")}</h2></div>
     <div class="tbl"><table><thead><tr><th>${_("Uczelnia","Institution")}</th><th class="num">${_("Doktoraty","Doctorates")}</th><th class="num">${_("z promotorem","with supervisor")}</th><th class="num">${_("linia do XIX w.","line to 19th c.")}</th></tr></thead><tbody>
     ${ul.map(x=>`<tr><td><a href="#uczelnia-${x.k}">${esc(uName(x.k))}</a><div class="bar" style="width:${(100*x.n/maxN).toFixed(1)}%"></div></td>
@@ -372,7 +382,7 @@ function homeView(){
 function uniView(k){
   const ids=[]; for(let i=0;i<N;i++) if(D.u[i]===k) ids.push(i);
   const pc=new Map(), rc=new Map();
-  for(const i of ids){ if(P[i]>=0) pc.set(P[i],(pc.get(P[i])||0)+1); rc.set(root[i],(rc.get(root[i])||0)+1); }
+  for(const i of ids){ if(PS[i]>=0) pc.set(PS[i],(pc.get(PS[i])||0)+1); rc.set(rootS[i],(rc.get(rootS[i])||0)+1); }
   const tp=[...pc].sort((a,b)=>b[1]-a[1]).slice(0,20), tr=[...rc].sort((a,b)=>b[1]-a[1]).slice(0,20);
   const yy=ids.map(i=>D.y[i]).filter(Boolean);
   const row=([i,c])=>`<tr><td>${link(i)}</td><td class="num">${D.y[i]??"—"}</td><td class="num">${c}</td></tr>`;
@@ -420,7 +430,7 @@ function drawGraph(mode){
   const ids=graphSet(mode), inS=new Set(ids);
   const deg=new Map(); ids.forEach(i=>deg.set(i,0));
   const links=[];
-  for(const i of ids){ if(P[i]>=0&&inS.has(P[i])){ links.push({source:P[i],target:i,d:0}); deg.set(P[i],deg.get(P[i])+1); }
+  for(const i of ids){ if(P[i]>=0&&inS.has(P[i])){ links.push({source:P[i],target:i,d:ritu(i)?2:0}); deg.set(P[i],deg.get(P[i])+1); }
     if(Q[i]>=0&&inS.has(Q[i])&&Q[i]!==P[i]) links.push({source:Q[i],target:i,d:1}); }
   const uc=new Map(); ids.forEach(i=>uc.set(D.u[i],(uc.get(D.u[i])||0)+1));
   const topU=[...uc].filter(([u])=>D.uczelnie[u]).sort((a,b)=>b[1]-a[1]).slice(0,5).map(([u])=>u);
@@ -428,7 +438,7 @@ function drawGraph(mode){
   const colorOf=i=>{ const k=topU.indexOf(D.u[i]); return k>=0?pal[k]:grey; };
   const nodes=ids.map(i=>({id:i,r:2.6+Math.sqrt(deg.get(i))*1.9,c:colorOf(i)}));
   $("#ginfo").textContent=`${fmt(nodes.length)} ${_("osób","people")}, ${fmt(links.length)} ${_("relacji","relations")}`;
-  $("#glegend").innerHTML=topU.map((u,k)=>`<span><i style="background:${pal[k]}"></i>${esc(uName(u))}</span>`).join("")+`<span><i style="background:${grey}"></i>${_("pozostałe","other")}</span><span><span class="solid"></span>${_("promotor","supervisor")}</span><span><span class="dash"></span>${_("pomocniczy / drugi","auxiliary / second")}</span>`;
+  $("#glegend").innerHTML=topU.map((u,k)=>`<span><i style="background:${pal[k]}"></i>${esc(uName(u))}</span>`).join("")+`<span><i style="background:${grey}"></i>${_("pozostałe","other")}</span><span><span class="solid"></span>${_("promotor","supervisor")}</span><span><span class="dash"></span>${_("pomocniczy / drugi","auxiliary / second")}</span>`+(links.some(l=>l.d===2)?`<span title="${RITU}"><span class="dash" style="border-top-style:dotted"></span>${_("prawdopodobnie promotor uroczystości (ritu)","probably promoter at the ceremony only (ritu)")}</span>`:"");
   const cv=$("#gc"), ctx=cv.getContext("2d"), dpr=window.devicePixelRatio||1;
   let W=cv.clientWidth, H=cv.clientHeight; cv.width=W*dpr; cv.height=H*dpr;
   let t=d3.zoomIdentity.translate(W/2,H/2).scale(nodes.length>1500?0.45:nodes.length>500?0.7:nodes.length<60?2.4:nodes.length<200?1.5:1);
@@ -437,7 +447,8 @@ function drawGraph(mode){
     ctx.translate(t.x,t.y); ctx.scale(t.k,t.k);
     ctx.strokeStyle=edge; ctx.globalAlpha=.45; ctx.lineWidth=.7/Math.sqrt(t.k);
     ctx.beginPath(); for(const l of links) if(!l.d){ ctx.moveTo(l.source.x,l.source.y); ctx.lineTo(l.target.x,l.target.y);} ctx.stroke();
-    ctx.setLineDash([4,3]); ctx.beginPath(); for(const l of links) if(l.d){ ctx.moveTo(l.source.x,l.source.y); ctx.lineTo(l.target.x,l.target.y);} ctx.stroke(); ctx.setLineDash([]);
+    ctx.setLineDash([4,3]); ctx.beginPath(); for(const l of links) if(l.d===1){ ctx.moveTo(l.source.x,l.source.y); ctx.lineTo(l.target.x,l.target.y);} ctx.stroke();
+    ctx.setLineDash([1,3]); ctx.beginPath(); for(const l of links) if(l.d===2){ ctx.moveTo(l.source.x,l.source.y); ctx.lineTo(l.target.x,l.target.y);} ctx.stroke(); ctx.setLineDash([]);
     ctx.globalAlpha=1;
     for(const n of nodes){ ctx.beginPath(); ctx.arc(n.x,n.y,n.r,0,2*Math.PI); ctx.fillStyle=n.c; ctx.fill();
       if(n.id===focus||P[n.id]<0&&desc[n.id]>0){ ctx.lineWidth=(n.id===focus?2.4:1)/Math.sqrt(t.k); ctx.strokeStyle=ring; ctx.stroke(); } }
@@ -446,7 +457,7 @@ function drawGraph(mode){
     ctx.restore(); }
   if(sim) sim.stop();
   sim=d3.forceSimulation(nodes)
-    .force("link",d3.forceLink(links).id(n=>n.id).distance(l=>l.d?26:16).strength(l=>l.d?.15:.8))
+    .force("link",d3.forceLink(links).id(n=>n.id).distance(l=>l.d===1?26:16).strength(l=>l.d===1?.15:.8))
     .force("charge",d3.forceManyBody().strength(-22).distanceMax(260))
     .force("x",d3.forceX().strength(.035)).force("y",d3.forceY().strength(.035))
     .force("collide",d3.forceCollide(n=>n.r+1))
@@ -493,13 +504,14 @@ function kinResult(a,b,sec){
       :`${link(up)} ${_("jest akademickim przodkiem osoby","is an academic ancestor of")} ${link(down)}${_(`, ${k.deg} ${ile(k.deg,"pokolenie","pokolenia","pokoleń")} wstecz`,`, ${k.deg} generations back`)}.`; }
   else if(k.deg===2){ head=_("Rodzeństwo akademickie","Academic siblings"); txt=`${A} ${_("i","and")} ${B} ${_("mają wspólnego promotora","share a supervisor")}: ${link(k.anc)}.`; }
   else { head=_("Spokrewnieni w linii bocznej","Related in a collateral line"); txt=`${A} ${_("i","and")} ${B} ${_("mają wspólnego przodka","share an ancestor")}: ${link(k.anc)}.`; }
-  const col=(i,path)=>`<section class="panel"><h3>${direct?_("Linia promotorska","Line of supervisors"):`${_("Od wspólnego przodka do","From the common ancestor to")}: ${esc(D.n[i])}`}</h3><ol class="line">${lineLi(k.anc)}${
+  const col=(i,path)=>`<section class="panel"><h3>${direct?_("Linia promotorska","Line of supervisors"):`${_("Od wspólnego przodka do","From the common ancestor to")}: ${esc(D.n[i])}`}</h3><ol class="line">${lineLi(k.anc,"","",false)}${
     path.map(x=>lineLi(x.i,x.i===i?"self":"",x.s?_("przez promotora pomocniczego lub drugiego","through an auxiliary or second supervisor"):"")).join("")}</ol></section>`;
   const older=chain(k.anc).slice(1);
   return `<div class="stack"><div class="panel"><div class="kinhead"><h2>${head}</h2><p>${txt}</p>
       <div class="meta"><span class="chip">${_("stopień pokrewieństwa","degree of kinship")}: ${k.deg}</span>${direct?"":`<span class="chip">${_("pokolenia do wspólnego przodka","generations to the common ancestor")}: ${k.da} ${_("i","and")} ${k.db}</span>`}</div>
       ${direct?"":`<div class="anc"><span class="eyebrow">${_("Najbliższy wspólny przodek","Nearest common ancestor")}</span><span class="who">${link(k.anc)}</span><span class="muted">${D.y[k.anc]??_("rok nieznany","year unknown")} · ${esc(uTr(D.h[k.anc])||uniOr(k.anc))}</span></div>`}
       ${k.other.length?`<p>${_("Równie bliscy wspólni przodkowie","Equally close common ancestors")}: ${k.other.map(link).join(", ")}.</p>`:""}
+      ${[...k.pa,...k.pb].some(x=>!x.s&&ritu(x.i))?`<p class="note"><b>${_("Uwaga","Note")}:</b> ${_("to pokrewieństwo przechodzi przez relację oznaczoną jako","this kinship runs through a relation marked as")} <b>ritu</b>. ${RITU}</p>`:""}
       ${older.length?`<p class="note">${_("Dalsi wspólni przodkowie","Earlier common ancestors")}: ${older.map(j=>`${link(j)}${D.y[j]?` (${D.y[j]})`:""}`).join(" ← ")}</p>`:""}
       ${k2&&k2.deg<k.deg?`<p class="note">${_("Przez promotorów pomocniczych lub drugich pokrewieństwo jest bliższe","Through auxiliary or second supervisors the kinship is closer")} (${_("stopień","degree")} ${k2.deg}): ${wider}.</p>`:""}</div></div>
     ${direct?col(down,k.da?k.pa:k.pb):`<div class="pair">${col(a,k.pa)}${col(b,k.pb)}</div>`}</div>`;

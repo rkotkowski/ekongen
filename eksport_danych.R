@@ -39,5 +39,8 @@ out <- list(
 # imię i nazwisko w języku oryginalnym (alfabet niełaciński), kol. AS – rzadko wypełniona, więc słownik {indeks: zapis}; 2026-12-20
 og <- d[["imię_i_nazwisko_w_języku_oryginalnym"]]
 if (!is.null(og)) { k <- which(!is.na(og) & og != ""); out$or <- setNames(as.list(og[k]), as.character(k - 1L)) }
+# rodzaj promotora głównego, kol. AT: „ritu” = najprawdopodobniej tylko promotor uroczystości; słownik {indeks: rodzaj}; 2026-12-22
+pr_ <- d[["promotor_rodzaj"]]
+if (!is.null(pr_)) { k <- which(!is.na(pr_) & pr_ != ""); stopifnot(pr_[k] == "ritu", !is.na(d$promotor_id[k])); out$pf <- setNames(as.list(pr_[k]), as.character(k - 1L)) }
 write_json(out, "data.json", auto_unbox = TRUE, na = "null")
 cat("osób:", length(out$id), " plik:", round(file.size("data.json")/1e6, 2), "MB\n")
